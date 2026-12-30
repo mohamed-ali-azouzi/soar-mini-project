@@ -2,8 +2,6 @@
 
 A small Security Orchestration, Automation and Response platform. It detects an attack, checks it against threat intelligence, opens a case and responds, with a human decision before any response that could hurt a real user.
 
-Course: SOAR, Dr. Salah Gontara, 2026-2027.
-
 ![Architecture](diagrams/architecture.png)
 
 ## Components
