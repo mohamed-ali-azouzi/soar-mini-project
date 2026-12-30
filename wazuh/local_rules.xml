@@ -1,0 +1,15 @@
+<group name="soar,">
+  <!-- Scenario 2: new file in the monitored upload folder -->
+  <rule id="100200" level="10">
+    <if_sid>554</if_sid>
+    <field name="file">^/srv/uploads/</field>
+    <description>New file in the upload folder: $(file)</description>
+    <mitre><id>T1105</id></mitre>
+  </rule>
+  <!-- Scenario 3: new local account -->
+  <rule id="100300" level="12">
+    <if_sid>5902</if_sid>
+    <description>New local account created: $(dstuser)</description>
+    <mitre><id>T1136.001</id></mitre>
+  </rule>
+</group>

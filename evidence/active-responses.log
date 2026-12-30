@@ -1,0 +1,28 @@
+2026/12/30 18:35:35 active-response/bin/disable-account: Starting
+2026/12/30 18:35:35 active-response/bin/disable-account: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"add","parameters":{"extra_args":[],"alert":{"data":{"dstuser":"svc_backup"}},"program":"active-response/bin/disable-account"}}
+2026/12/30 18:35:35 active-response/bin/disable-account: {"version":1,"origin":{"name":"disable-account","module":"active-response"},"command":"check_keys","parameters":{"keys":["svc_backup"]}}
+2026/12/30 18:35:35 active-response/bin/disable-account: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"continue","parameters":{"extra_args":[],"alert":{"data":{"dstuser":"svc_backup"}},"program":"active-response/bin/disable-account"}}
+2026/12/30 18:35:35 active-response/bin/disable-account: Ended
+2026/12/30 18:36:27 active-response/bin/disable-account: Starting
+2026/12/30 18:36:27 active-response/bin/disable-account: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"add","parameters":{"extra_args":[],"alert":{"data":{"dstuser":"r00t_support"}},"program":"active-response/bin/disable-account"}}
+2026/12/30 18:36:27 active-response/bin/disable-account: {"version":1,"origin":{"name":"disable-account","module":"active-response"},"command":"check_keys","parameters":{"keys":["r00t_support"]}}
+2026/12/30 18:36:27 active-response/bin/disable-account: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"continue","parameters":{"extra_args":[],"alert":{"data":{"dstuser":"r00t_support"}},"program":"active-response/bin/disable-account"}}
+2026/12/30 18:36:27 active-response/bin/disable-account: Ended
+2026/12/30 18:48:16 active-response/bin/firewall-drop: Starting
+2026/12/30 18:48:16 active-response/bin/firewall-drop: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"add","parameters":{"extra_args":[],"alert":{"data":{"srcip":"185.220.101.34"}},"program":"active-response/bin/firewall-drop"}}
+2026/12/30 18:48:16 active-response/bin/firewall-drop: {"version":1,"origin":{"name":"firewall-drop","module":"active-response"},"command":"check_keys","parameters":{"keys":["185.220.101.34"]}}
+2026/12/30 18:48:16 active-response/bin/firewall-drop: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"continue","parameters":{"extra_args":[],"alert":{"data":{"srcip":"185.220.101.34"}},"program":"active-response/bin/firewall-drop"}}
+2026/12/30 18:48:16 active-response/bin/firewall-drop: Ended
+2026/12/30 18:48:21 active-response/bin/firewall-drop: Starting
+2026/12/30 18:48:21 active-response/bin/firewall-drop: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"add","parameters":{"extra_args":[],"alert":{"data":{"srcip":"185.220.101.34"}},"program":"active-response/bin/firewall-drop"}}
+2026/12/30 18:48:21 active-response/bin/firewall-drop: {"version":1,"origin":{"name":"firewall-drop","module":"active-response"},"command":"check_keys","parameters":{"keys":["185.220.101.34"]}}
+2026/12/30 18:48:21 active-response/bin/firewall-drop: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"continue","parameters":{"extra_args":[],"alert":{"data":{"srcip":"185.220.101.34"}},"program":"active-response/bin/firewall-drop"}}
+2026/12/30 18:48:21 active-response/bin/firewall-drop: Ended
+2026/12/30 18:48:26 active-response/bin/firewall-drop: Starting
+2026/12/30 18:48:26 active-response/bin/firewall-drop: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"add","parameters":{"extra_args":[],"alert":{"data":{"srcip":"185.220.101.34"}},"program":"active-response/bin/firewall-drop"}}
+2026/12/30 18:48:26 active-response/bin/firewall-drop: {"version":1,"origin":{"name":"firewall-drop","module":"active-response"},"command":"check_keys","parameters":{"keys":["185.220.101.34"]}}
+2026/12/30 18:48:26 active-response/bin/firewall-drop: {"version":1,"origin":{"name":null,"module":"wazuh-execd"},"command":"continue","parameters":{"extra_args":[],"alert":{"data":{"srcip":"185.220.101.34"}},"program":"active-response/bin/firewall-drop"}}
+2026/12/30 18:48:26 active-response/bin/firewall-drop: Ended
+2026/12/30 18:49:53 quarantine-file: quarantined /srv/uploads/invoice.com to /var/ossec/quarantine/1798656593_invoice.com
+2026/12/30 18:49:58 quarantine-file: not found: /srv/uploads/invoice.com
+2026/12/30 18:50:04 quarantine-file: not found: /srv/uploads/invoice.com

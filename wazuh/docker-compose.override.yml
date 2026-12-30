@@ -1,0 +1,16 @@
+services:
+  wazuh.manager:
+    networks:
+      default: {}
+      soar:
+        aliases: [wazuh-manager]
+      lab:
+        ipv4_address: 185.220.101.5
+        aliases: [wazuh.manager]
+    volumes:
+      - ./soar/local_rules.xml:/wazuh-config-mount/etc/rules/local_rules.xml
+networks:
+  soar:
+    external: true
+  lab:
+    external: true

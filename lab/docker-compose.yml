@@ -1,0 +1,27 @@
+services:
+  victim:
+    build: ./victim
+    container_name: victim
+    hostname: victim
+    cap_add: [NET_ADMIN]   # needed by the firewall-drop response
+    environment:
+      - LAB_PASSWORD
+    volumes:
+      - victim_ossec_etc:/var/ossec/etc   # keeps the agent's identity
+    networks:
+      lab:
+        ipv4_address: 185.220.101.10
+  attacker:
+    build: ./attacker
+    container_name: attacker
+    hostname: attacker
+    environment:
+      - SSHPASS=${LAB_PASSWORD}
+    networks:
+      lab:
+        ipv4_address: ${LAB_ATTACKER_IP}
+volumes:
+  victim_ossec_etc:
+networks:
+  lab:
+    external: true

@@ -1,0 +1,9 @@
+services:
+  nginx:
+    networks:
+      iris_frontend: {}
+      soar:
+        aliases: [iris]
+networks:
+  soar:
+    external: true

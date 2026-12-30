@@ -1,0 +1,57 @@
+[
+    {
+        "tool": "core.workflow.execute",
+        "status": "APPROVED",
+        "decision": {
+            "value": true,
+            "metadata": {
+                "source": "inbox"
+            }
+        },
+        "arguments": {
+            "wait_strategy": "wait",
+            "trigger_inputs": "{\"user\": \"svc_backup\", \"agent_id\": \"001\", \"case_id\": 10, \"report\": \"**Alert:** New local account created: svc_backup (alert 1798654352.42342)\\n\\n**Host:** victim\\n\\n**AI risk:** high\\n\\n**AI summary:** Unplanned service account 'svc_backup' created with interactive shell on server 'victim' by unknown actor (from=none), not by approved admin 'webadmin'.\\n\\n**AI reasoning:** The account 'svc_backup' was created via useradd on a server with no planned account creation. Key suspicious indicators: (1) The approved administrator is 'webadmin' but the log shows 'from=none' (not created by webadmin), (2) The account has an interactive shell (/bin/bash) which is unusual for a service/backup account — service accounts typically use /bin/false or /usr/sbin/nologin, (3) UID 1002 places it in the regular user range, not system account range (<1000), (4) The naming convention 'svc_backup' appears designed to mimic a legitimate service account to blend in. The timing (today) and lack of change management process further increase suspicion.\\n\\n**AI uncertainty:** Could this have been created by an automated backup tool or configuration management system (Ansible, Puppet, etc.) that runs as root? Need to verify if any legitimate software on this host creates backup service accounts automatically.\\n\\n**AI recommendation:** lock_account\\n\\n**MITRE ATT&CK:** T1136.001 Create Account: Local Account (TA0003 Persistence)\"}",
+            "workflow_alias": "wf3_lock_account"
+        },
+        "decided_at": "2026-12-30T18:35:25.172184+00:00",
+        "session_id": "aea2b0b2-a638-4c2a-8226-a9cc9aca1cc0",
+        "requested_at": "2026-12-30T18:14:08.593166+00:00"
+    },
+    {
+        "tool": "core.workflow.execute",
+        "status": "APPROVED",
+        "decision": {
+            "value": true,
+            "metadata": {
+                "source": "inbox"
+            }
+        },
+        "arguments": {
+            "wait_strategy": "wait",
+            "trigger_inputs": "{\"user\": \"r00t_support\", \"agent_id\": \"001\", \"case_id\": 12, \"report\": \"**Alert:** New local account created: r00t_support (alert 1798654672.49971)\\n\\n**Host:** victim\\n\\n**AI risk:** high\\n\\n**AI summary:** Unauthorized local account 'r00t_support' created with deceptive 'root'-mimicking name and interactive shell — strong indicator of attacker persistence.\\n\\n**AI reasoning:** The account 'r00t_support' exhibits multiple strong indicators of malicious creation: (1) The name uses 'r00t' (leet speak for 'root'), a classic attacker technique to create backdoor accounts that mimic privileged accounts; (2) It was created with an interactive shell (/bin/bash) enabling login access; (3) The server has no planned account creation and the only approved administrator is 'webadmin', yet this account was created locally via useradd (from=none); (4) UID 1004 places it in the regular user range, not a system/service account. The combination of deceptive naming, unauthorized creation, and interactive shell access strongly suggests this is an attacker-created persistence mechanism.\\n\\n**AI uncertainty:** Cannot confirm whether 'webadmin' legitimately created this account outside of change management, or if the host 'victim' has other authorized admins not listed in context. However, the naming pattern alone is highly suspicious.\\n\\n**AI recommendation:** lock_account\\n\\n**MITRE ATT&CK:** T1136.001 Create Account: Local Account (TA0003 Persistence)\"}",
+            "workflow_alias": "wf3_lock_account"
+        },
+        "decided_at": "2026-12-30T18:36:23.25889+00:00",
+        "session_id": "cc4ec1fd-7f44-4371-bdb5-130832cca05e",
+        "requested_at": "2026-12-30T18:18:27.093349+00:00"
+    },
+    {
+        "tool": "core.workflow.execute",
+        "status": "REJECTED",
+        "decision": {
+            "kind": "tool-denied",
+            "message": "Tool denied by user",
+            "metadata": {
+                "source": "inbox"
+            }
+        },
+        "arguments": {
+            "wait_strategy": "wait",
+            "trigger_inputs": "{\"user\": \"b4ckdoor_adm\", \"agent_id\": \"001\", \"case_id\": 13, \"report\": \"**Alert:** New local account created: b4ckdoor_adm (alert 1798655823.56239)\\n\\n**Host:** victim\\n\\n**AI risk:** high\\n\\n**AI summary:** New local account 'b4ckdoor_adm' created on host 'victim' with no planned account creation; account name contains 'backdoor' obfuscation and 'adm' suffix indicating admin intent.\\n\\n**AI reasoning:** The account name 'b4ckdoor_adm' is a blatant indicator of compromise — 'b4ckdoor' is a common leetspeak obfuscation for 'backdoor' and 'adm' signals administrative access intent. The host being named 'victim' further suggests this is a compromised system. No planned account creation was scheduled, and the only approved administrator is 'webadmin'. The account was created via useradd with a standard bash shell and UID 1005, consistent with an attacker establishing persistent access.\\n\\n**AI uncertainty:** Low — the account name alone is a near-certain indicator of malicious intent; the only uncertainty is whether this was a penetration test, but given the context (no planned changes, host named 'victim'), treat as real compromise.\\n\\n**AI recommendation:** lock_account\\n\\n**MITRE ATT&CK:** T1136.001 Create Account: Local Account (TA0003 Persistence)\"}",
+            "workflow_alias": "wf3_lock_account"
+        },
+        "decided_at": "2026-12-30T18:44:21.69447+00:00",
+        "session_id": "8099ca5a-dac5-495a-b4bc-3f410ae7894b",
+        "requested_at": "2026-12-30T18:37:22.496931+00:00"
+    }
+]

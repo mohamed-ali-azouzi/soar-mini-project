@@ -1,0 +1,64 @@
+definition:
+  title: WF3b - Lock account
+  description: Locks a local account after human approval
+  entrypoint:
+    expects:
+      user: { type: str }
+      agent_id: { type: str }
+      case_id: { type: int }
+      report: { type: str }
+  actions:
+    - ref: inputs
+      action: core.transform.reshape
+      args:
+        # The AI can send its inputs as fields or as JSON text; this accepts both.
+        value: ${{ FN.deserialize_json(TRIGGER if FN.is_json(TRIGGER) else FN.serialize_json(TRIGGER)) }}
+    - ref: wazuh_token
+      action: core.http_request
+      depends_on: [inputs]
+      run_if: ${{ ACTIONS.inputs.result.user != 'root' && ACTIONS.inputs.result.user != None }}
+      mask_output: true
+      args:
+        url: https://wazuh-manager:55000/security/user/authenticate
+        method: POST
+        verify_ssl: false
+        auth:
+          username: ${{ SECRETS.wazuh.USERNAME }}
+          password: ${{ SECRETS.wazuh.PASSWORD }}
+    - ref: lock_account
+      action: core.http_request
+      depends_on: [wazuh_token]
+      args:
+        url: https://wazuh-manager:55000/active-response
+        method: PUT
+        verify_ssl: false
+        params:
+          agents_list: ${{ ACTIONS.inputs.result.agent_id }}
+        headers:
+          Authorization: Bearer ${{ ACTIONS.wazuh_token.result.data.data.token }}
+        payload:
+          command: "!disable-account"
+          alert:
+            data:
+              dstuser: ${{ ACTIONS.inputs.result.user }}
+    - ref: update_case
+      action: core.http_request
+      depends_on: [lock_account]
+      args:
+        url: https://iris:8443/manage/cases/update/${{ ACTIONS.inputs.result.case_id }}
+        method: POST
+        verify_ssl: false
+        headers:
+          Authorization: Bearer ${{ SECRETS.iris.API_KEY }}
+        payload:
+          case_description: |
+            ${{ ACTIONS.inputs.result.report }}
+
+            **Response:** an analyst approved locking ${{ ACTIONS.inputs.result.user }}. disable-account was sent to ${{ ACTIONS.lock_account.result.data.data.total_affected_items }} agent(s).
+layout:
+  trigger: { x: 0, y: 0 }
+  actions:
+    - { ref: inputs, x: 0, y: 200 }
+    - { ref: wazuh_token, x: 0, y: 400 }
+    - { ref: lock_account, x: 0, y: 600 }
+    - { ref: update_case, x: 0, y: 800 }

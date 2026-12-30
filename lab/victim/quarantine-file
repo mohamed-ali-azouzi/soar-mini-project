@@ -1,0 +1,19 @@
+#!/bin/bash
+# Wazuh active response: moves one file from /srv/uploads to quarantine.
+LOG=/var/ossec/logs/active-responses.log
+QDIR=/var/ossec/quarantine
+log() { echo "$(date '+%Y/%m/%d %H:%M:%S') quarantine-file: $*" >> "$LOG"; }
+
+read -r INPUT
+[ "$(jq -r '.command' <<<"$INPUT")" = "add" ] || exit 0
+FILE=$(jq -r '.parameters.alert.data.file // empty' <<<"$INPUT")
+REAL=$(realpath -e -- "$FILE" 2>/dev/null) || { log "not found: $FILE"; exit 1; }
+# The path comes from outside, so only accept regular files in the upload folder
+case "$REAL" in
+  /srv/uploads/*) ;;
+  *) log "refused, outside /srv/uploads: $REAL"; exit 1 ;;
+esac
+[ -f "$REAL" ] || { log "refused, not a regular file: $REAL"; exit 1; }
+mkdir -p -m 700 "$QDIR"
+DEST="$QDIR/$(date +%s)_$(basename -- "$REAL")"
+mv -- "$REAL" "$DEST" && chmod 000 "$DEST" && log "quarantined $REAL to $DEST"

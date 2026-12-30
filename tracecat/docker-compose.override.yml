@@ -1,0 +1,7 @@
+services:
+  executor:
+    networks:
+      - soar
+networks:
+  soar:
+    external: true

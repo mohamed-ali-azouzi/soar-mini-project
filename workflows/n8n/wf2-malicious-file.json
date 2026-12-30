@@ -1,0 +1,626 @@
+{
+  "name": "WF2 - Malicious file",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "wf2-file",
+        "options": {}
+      },
+      "id": "a921b2da-020d-4dc3-9c9c-e9973b55d6ed",
+      "name": "Wazuh alert",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [
+        0,
+        176
+      ],
+      "webhookId": "cf67ed63-6178-42ad-8798-d3aa1ce9036f"
+    },
+    {
+      "parameters": {
+        "jsCode": "const a = $input.first().json.body.all_fields;\nreturn [{ json: {\n  path: a.syscheck.path,\n  sha256: a.syscheck.sha256_after,\n  owner: a.syscheck.uname_after ?? 'unknown',\n  agent_id: a.agent.id,\n  agent_name: a.agent.name,\n  rule: a.rule.description,\n  alert_id: a.id,\n  time: a.timestamp,\n} }];"
+      },
+      "id": "baff5b32-db4b-4f5a-8ee9-96b443fd783e",
+      "name": "Extract",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        224,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "url": "=https://otx.alienvault.com/api/v1/indicators/file/{{ $json.sha256 }}/general",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {}
+      },
+      "id": "329f0a9c-1cdc-4238-8208-44c89b328757",
+      "name": "OTX file",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        448,
+        176
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "csaihigv9h9ZAeXg",
+          "name": "OTX"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "url": "=https://www.virustotal.com/api/v3/files/{{ $('Extract').first().json.sha256 }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "options": {
+          "response": {
+            "response": {
+              "fullResponse": true,
+              "neverError": true
+            }
+          }
+        }
+      },
+      "id": "526ff262-0e00-492e-9d52-cf0374dea48c",
+      "name": "VT lookup",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        656,
+        176
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "z2gWsRgkErEayfLw",
+          "name": "VirusTotal"
+        }
+      },
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const r = $input.first().json;\nconst attempt = $runIndex + 1;\nconst done = [200, 404].includes(r.statusCode) || attempt >= 3;\nreturn [{ json: {\n  attempt, done,\n  vt_status: r.statusCode ?? 0,\n  vt_malicious: r.body?.data?.attributes?.last_analysis_stats?.malicious ?? null,\n} }];"
+      },
+      "id": "54fa48fe-5c3c-4d40-82a1-038b197c3591",
+      "name": "Attempt",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        880,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 2
+          },
+          "combinator": "and",
+          "conditions": [
+            {
+              "id": "c277d654-52ad-47a0-a4e3-9b596d127024",
+              "leftValue": "={{ $json.done }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "09e00df1-8fd2-46f0-b73f-70241d673c54",
+      "name": "Finished?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        1104,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "amount": 20
+      },
+      "id": "a40aa084-fa01-4f18-af2a-4502535125d3",
+      "name": "Wait",
+      "type": "n8n-nodes-base.wait",
+      "typeVersion": 1.1,
+      "position": [
+        880,
+        400
+      ],
+      "webhookId": "c5a31681-1be2-422f-8b41-a0572662bbcc"
+    },
+    {
+      "parameters": {
+        "jsCode": "const e = $('Extract').first().json;\nconst vt = $input.first().json;\nconst pulses = $('OTX file').first().json.pulse_info?.count;\nconst malicious = (vt.vt_malicious ?? 0) >= 5 || (pulses ?? 0) >= 3;\nconst suspicious = !malicious && (vt.vt_status !== 200 || vt.vt_malicious > 0);\nconst open_case = malicious || suspicious;\nconst verdict = malicious ? 'malicious' : suspicious ? 'suspicious' : 'benign';\nconst report = [\n  `**Alert:** ${e.rule} (alert ${e.alert_id})`,\n  `**Time:** ${e.time}`,\n  `**Host:** ${e.agent_name}, file owner ${e.owner}`,\n  `**File:** ${e.path}`,\n  `**SHA-256:** ${e.sha256}`,\n  `**VirusTotal detections:** ${vt.vt_malicious ?? 'no result'} (HTTP ${vt.vt_status}, ${vt.attempt} attempt(s))`,\n  `**OTX pulses:** ${pulses ?? 'lookup failed'}`,\n  `**Verdict:** ${verdict}`,\n  `**MITRE ATT&CK:** T1105 Ingress Tool Transfer (TA0011 Command and Control)`,\n].join('\\n\\n');\nconst title = `${verdict} file on ${e.agent_name}: ${e.path}`;\nreturn [{ json: {\n  malicious, open_case, benign: !open_case, report,\n  case_body: {\n    case_soc_id: e.alert_id, case_customer: 1, severity_id: malicious ? 5 : 4,\n    case_name: title, case_description: report,\n  },\n  alert_body: {\n    alert_title: title, alert_description: report, alert_source: 'n8n WF2',\n    alert_source_ref: e.alert_id, alert_severity_id: 2, alert_status_id: 6, alert_customer_id: 1,\n  },\n} }];"
+      },
+      "id": "7eb10684-2bec-4c13-aefe-ee4e84b94f2a",
+      "name": "Classify",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1328,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "20aef2f7-8760-408b-a227-b91b340cda88",
+                    "leftValue": "={{ $json.malicious }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "malicious"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "442e393c-0a12-44a0-a84f-c92c69ad47fb",
+                    "leftValue": "={{ $json.open_case }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "open_case"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "combinator": "and",
+                "conditions": [
+                  {
+                    "id": "d7ef2ea2-abf2-481c-af2b-c0b0446c3a66",
+                    "leftValue": "={{ $json.benign }}",
+                    "rightValue": "",
+                    "operator": {
+                      "type": "boolean",
+                      "operation": "true",
+                      "singleValue": true
+                    }
+                  }
+                ]
+              },
+              "renameOutput": true,
+              "outputKey": "benign"
+            }
+          ]
+        },
+        "options": {
+          "allMatchingOutputs": true
+        }
+      },
+      "id": "2d325742-5487-4341-9139-bd4d0bb27c22",
+      "name": "Choose actions",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1536,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://wazuh-manager:55000/security/user/authenticate",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpBasicAuth",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "id": "1779d3ff-4950-4f8a-b0fd-8a843f24ed3c",
+      "name": "Wazuh token",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1760,
+        0
+      ],
+      "credentials": {
+        "httpBasicAuth": {
+          "id": "vj9KN04B68TJOlyg",
+          "name": "Wazuh API"
+        }
+      },
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "PUT",
+        "url": "https://wazuh-manager:55000/active-response",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "agents_list",
+              "value": "={{ $('Extract').first().json.agent_id }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Authorization",
+              "value": "=Bearer {{ $json.data.token }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ command: \"!quarantine-file\", alert: { data: { file: $('Extract').first().json.path } } }) }}",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "id": "cf840d20-f89a-41af-b129-fb708fca85f1",
+      "name": "Quarantine",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1984,
+        0
+      ],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 5000
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://iris:8443/manage/cases/add",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.case_body) }}",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "id": "4d01a3cb-2208-4d89-b889-c60c993f733d",
+      "name": "Create case",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1984,
+        176
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "zdGAysZd87KIOOfO",
+          "name": "IRIS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://iris:8443/alerts/add",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify($json.alert_body) }}",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "id": "40ab21d1-ca9e-47a6-92ce-33185d0da6ab",
+      "name": "Log benign file",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1984,
+        368
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "zdGAysZd87KIOOfO",
+          "name": "IRIS"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "b47f109d-e55a-40b0-a30b-632602b0d77b",
+      "name": "Join actions",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2208,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const all = $input.all().map(i => i.json.data ?? {});\nconst case_id = all.find(d => d.case_id)?.case_id;\nif (!case_id) return [];\nconst q = all.find(d => d.total_affected_items !== undefined);\nconst response = q\n  ? `quarantine-file sent to ${q.total_affected_items} agent(s)`\n  : 'no automatic action, analyst review needed';\nreturn [{ json: {\n  case_id,\n  text: `${$('Classify').first().json.report}\\n\\n**Response:** ${response} at ${new Date().toISOString()}`,\n} }];"
+      },
+      "id": "a53f6d80-8437-40eb-84aa-bd57321e4521",
+      "name": "Outcome",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2416,
+        176
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "=https://iris:8443/manage/cases/update/{{ $json.case_id }}",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ case_description: $json.text }) }}",
+        "options": {
+          "allowUnauthorizedCerts": true
+        }
+      },
+      "id": "6b6d29be-8f20-4ea2-9f05-7ee016f30012",
+      "name": "Update case",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        2640,
+        176
+      ],
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "zdGAysZd87KIOOfO",
+          "name": "IRIS"
+        }
+      }
+    }
+  ],
+  "connections": {
+    "Wazuh alert": {
+      "main": [
+        [
+          {
+            "node": "Extract",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Extract": {
+      "main": [
+        [
+          {
+            "node": "OTX file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OTX file": {
+      "main": [
+        [
+          {
+            "node": "VT lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "VT lookup": {
+      "main": [
+        [
+          {
+            "node": "Attempt",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attempt": {
+      "main": [
+        [
+          {
+            "node": "Finished?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Finished?": {
+      "main": [
+        [
+          {
+            "node": "Classify",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Wait",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wait": {
+      "main": [
+        [
+          {
+            "node": "VT lookup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Classify": {
+      "main": [
+        [
+          {
+            "node": "Choose actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Choose actions": {
+      "main": [
+        [
+          {
+            "node": "Wazuh token",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Create case",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Log benign file",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Wazuh token": {
+      "main": [
+        [
+          {
+            "node": "Quarantine",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Quarantine": {
+      "main": [
+        [
+          {
+            "node": "Join actions",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create case": {
+      "main": [
+        [
+          {
+            "node": "Join actions",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Log benign file": {
+      "main": [
+        [
+          {
+            "node": "Join actions",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Join actions": {
+      "main": [
+        [
+          {
+            "node": "Outcome",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Outcome": {
+      "main": [
+        [
+          {
+            "node": "Update case",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  }
+}

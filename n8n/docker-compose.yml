@@ -1,0 +1,21 @@
+services:
+  n8n:
+    image: n8nio/n8n:3.7.6
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "192.168.175.10:5678:5678"
+    environment:
+      - WEBHOOK_URL=http://n8n:5678/
+      - GENERIC_TIMEZONE=Africa/Tunis
+      - TZ=Africa/Tunis
+      # The lab is plain HTTP on a host-only network
+      - N8N_SECURE_COOKIE=false
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks: [soar]
+volumes:
+  n8n_data:
+networks:
+  soar:
+    external: true

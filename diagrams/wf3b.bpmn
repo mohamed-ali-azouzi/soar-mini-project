@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<bpmn:definitions xmlns:bpmn="http://www.omg.org/spec/BPMN/20100524/MODEL" xmlns:bpmndi="http://www.omg.org/spec/BPMN/20100524/DI" xmlns:dc="http://www.omg.org/spec/DD/20100524/DC" xmlns:di="http://www.omg.org/spec/DD/20100524/DI" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" id="Definitions_wf3b" targetNamespace="http://bpmn.io/schema/bpmn">
+<bpmn:collaboration id="collab"><bpmn:participant id="pool" name="WF3b - Lock account (Tracecat)" processRef="Process_wf3b"/></bpmn:collaboration>
+<bpmn:process id="Process_wf3b" isExecutable="false"><bpmn:laneSet id="ls"><bpmn:lane id="lane0" name="Wazuh"><bpmn:flowNodeRef>token</bpmn:flowNodeRef><bpmn:flowNodeRef>lock</bpmn:flowNodeRef></bpmn:lane><bpmn:lane id="lane1" name="Tracecat"><bpmn:flowNodeRef>start</bpmn:flowNodeRef><bpmn:flowNodeRef>inp</bpmn:flowNodeRef><bpmn:flowNodeRef>ok</bpmn:flowNodeRef><bpmn:flowNodeRef>merge</bpmn:flowNodeRef><bpmn:flowNodeRef>end</bpmn:flowNodeRef></bpmn:lane><bpmn:lane id="lane2" name="DFIR-IRIS"><bpmn:flowNodeRef>upd</bpmn:flowNodeRef></bpmn:lane></bpmn:laneSet>
+<bpmn:startEvent id="start" name="Called by WF3"><bpmn:outgoing>f1</bpmn:outgoing></bpmn:startEvent>
+<bpmn:scriptTask id="inp" name="Inputs"><bpmn:incoming>f1</bpmn:incoming><bpmn:outgoing>f2</bpmn:outgoing></bpmn:scriptTask>
+<bpmn:exclusiveGateway id="ok" name="User given and not root?"><bpmn:incoming>f2</bpmn:incoming><bpmn:outgoing>f3</bpmn:outgoing><bpmn:outgoing>f4</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:serviceTask id="token" name="Wazuh token"><bpmn:incoming>f3</bpmn:incoming><bpmn:outgoing>f5</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:serviceTask id="lock" name="Lock account"><bpmn:incoming>f5</bpmn:incoming><bpmn:outgoing>f6</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:serviceTask id="upd" name="Update case"><bpmn:incoming>f6</bpmn:incoming><bpmn:outgoing>f7</bpmn:outgoing></bpmn:serviceTask>
+<bpmn:exclusiveGateway id="merge"><bpmn:incoming>f4</bpmn:incoming><bpmn:incoming>f7</bpmn:incoming><bpmn:outgoing>f8</bpmn:outgoing></bpmn:exclusiveGateway>
+<bpmn:endEvent id="end"><bpmn:incoming>f8</bpmn:incoming></bpmn:endEvent>
+<bpmn:sequenceFlow id="f1" sourceRef="start" targetRef="inp"/>
+<bpmn:sequenceFlow id="f2" sourceRef="inp" targetRef="ok"/>
+<bpmn:sequenceFlow id="f3" name="yes" sourceRef="ok" targetRef="token"/>
+<bpmn:sequenceFlow id="f4" name="no" sourceRef="ok" targetRef="merge"/>
+<bpmn:sequenceFlow id="f5" sourceRef="token" targetRef="lock"/>
+<bpmn:sequenceFlow id="f6" sourceRef="lock" targetRef="upd"/>
+<bpmn:sequenceFlow id="f7" sourceRef="upd" targetRef="merge"/>
+<bpmn:sequenceFlow id="f8" sourceRef="merge" targetRef="end"/>
+<bpmn:textAnnotation id="note0"><bpmn:text>WCP-4 Exclusive Choice</bpmn:text></bpmn:textAnnotation><bpmn:association id="as0" associationDirection="None" sourceRef="ok" targetRef="note0"/>
+<bpmn:textAnnotation id="note1"><bpmn:text>WCP-5 Simple Merge</bpmn:text></bpmn:textAnnotation><bpmn:association id="as1" associationDirection="None" sourceRef="merge" targetRef="note1"/>
+</bpmn:process>
+<bpmndi:BPMNDiagram id="diagram"><bpmndi:BPMNPlane id="plane" bpmnElement="collab"><bpmndi:BPMNShape id="pool_di" bpmnElement="pool" isHorizontal="true"><dc:Bounds x="40" y="60" width="1220" height="486"/></bpmndi:BPMNShape><bpmndi:BPMNShape id="lane0_di" bpmnElement="lane0" isHorizontal="true"><dc:Bounds x="70" y="60" width="1190" height="104"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="lane1_di" bpmnElement="lane1" isHorizontal="true"><dc:Bounds x="70" y="164" width="1190" height="278"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="lane2_di" bpmnElement="lane2" isHorizontal="true"><dc:Bounds x="70" y="442" width="1190" height="104"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="start_di" bpmnElement="start"><dc:Bounds x="162" y="264" width="36" height="36"/><bpmndi:BPMNLabel><dc:Bounds x="132" y="303" width="96" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="inp_di" bpmnElement="inp"><dc:Bounds x="268" y="249" width="104" height="66"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="ok_di" bpmnElement="ok" isMarkerVisible="true"><dc:Bounds x="435" y="257" width="50" height="50"/><bpmndi:BPMNLabel><dc:Bounds x="368" y="304" width="84" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="token_di" bpmnElement="token"><dc:Bounds x="548" y="75" width="104" height="66"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="lock_di" bpmnElement="lock"><dc:Bounds x="688" y="75" width="104" height="66"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="upd_di" bpmnElement="upd"><dc:Bounds x="828" y="457" width="104" height="66"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="merge_di" bpmnElement="merge" isMarkerVisible="true"><dc:Bounds x="995" y="257" width="50" height="50"/></bpmndi:BPMNShape>
+<bpmndi:BPMNShape id="end_di" bpmnElement="end"><dc:Bounds x="1142" y="264" width="36" height="36"/></bpmndi:BPMNShape>
+<bpmndi:BPMNEdge id="f1_di" bpmnElement="f1"><di:waypoint x="198" y="282"/><di:waypoint x="268" y="282"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f2_di" bpmnElement="f2"><di:waypoint x="372" y="282"/><di:waypoint x="435" y="282"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f3_di" bpmnElement="f3"><di:waypoint x="460" y="257"/><di:waypoint x="460" y="108"/><di:waypoint x="548" y="108"/><bpmndi:BPMNLabel><dc:Bounds x="468" y="91" width="24.6" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f4_di" bpmnElement="f4"><di:waypoint x="460" y="307"/><di:waypoint x="460" y="376"/><di:waypoint x="1020" y="376"/><di:waypoint x="1020" y="307"/><bpmndi:BPMNLabel><dc:Bounds x="482" y="360" width="18.4" height="14"/></bpmndi:BPMNLabel></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f5_di" bpmnElement="f5"><di:waypoint x="652" y="108"/><di:waypoint x="688" y="108"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f6_di" bpmnElement="f6"><di:waypoint x="792" y="108"/><di:waypoint x="814" y="108"/><di:waypoint x="814" y="490"/><di:waypoint x="828" y="490"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f7_di" bpmnElement="f7"><di:waypoint x="932" y="490"/><di:waypoint x="1020" y="490"/><di:waypoint x="1020" y="307"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNEdge id="f8_di" bpmnElement="f8"><di:waypoint x="1045" y="282"/><di:waypoint x="1142" y="282"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNShape id="note0_di" bpmnElement="note0"><dc:Bounds x="474" y="172" width="124" height="40"/></bpmndi:BPMNShape><bpmndi:BPMNEdge id="as0_di" bpmnElement="as0"><di:waypoint x="472" y="269"/><di:waypoint x="494" y="212"/></bpmndi:BPMNEdge>
+<bpmndi:BPMNShape id="note1_di" bpmnElement="note1"><dc:Bounds x="958" y="172" width="124" height="40"/></bpmndi:BPMNShape><bpmndi:BPMNEdge id="as1_di" bpmnElement="as1"><di:waypoint x="1020" y="257"/><di:waypoint x="1020" y="212"/></bpmndi:BPMNEdge>
+</bpmndi:BPMNPlane></bpmndi:BPMNDiagram></bpmn:definitions>
