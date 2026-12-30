@@ -2,7 +2,7 @@
 #   .\start-lab.ps1            asks which part to start
 #   .\start-lab.ps1 n8n        scenarios 1 and 2
 #   .\start-lab.ps1 tracecat   scenario 3 (AI and approval)
-#   .\start-lab.ps1 both       everything, slow on 16 GB
+#   .\start-lab.ps1 both       everything, too slow for a demo (an alert was lost in a test)
 param([ValidateSet('n8n', 'tracecat', 'both')][string]$Mode)
 $ip = '192.168.175.10'
 $vmx = Join-Path $PSScriptRoot 'Soar.vmx'
@@ -12,7 +12,7 @@ if (-not $Mode) {
     Write-Host "What do you want to start?"
     Write-Host "  1  n8n       scenarios 1 and 2"
     Write-Host "  2  Tracecat  scenario 3, AI and approval"
-    Write-Host "  3  both      slow, needs almost all the memory"
+    Write-Host "  3  both      only to look around: alerts can be lost"
     $Mode = switch (Read-Host "Type 1, 2 or 3") { '1' { 'n8n' } '2' { 'tracecat' } '3' { 'both' } default { Write-Host 'Nothing started.'; exit 2 } }
 }
 
@@ -37,4 +37,4 @@ $sshArgs = @('-o', 'ServerAliveInterval=15')
 if (Test-Path $key) { $sshArgs += @('-i', $key) }
 ssh @sshArgs "soar@$ip" "bash ~/soar-mini-project/scripts/start.sh $Mode"
 if ($LASTEXITCODE) { Write-Host "Something did not start. Read the lines above."; exit 1 }
-Write-Host "The lab is ready."
+Write-Host "The lab is ready. It stays slow for the first minutes: run one test attack before a demo."

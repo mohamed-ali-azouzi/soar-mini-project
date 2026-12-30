@@ -61,7 +61,7 @@ chmod 600 .env
 3. Start each part, enter the credentials and import the workflows: [docs/deployment.md](docs/deployment.md).
 4. Run the tests: [docs/scenarios.md](docs/scenarios.md).
 
-After a reboot, `scripts/start.sh n8n`, `tracecat` or `both` starts the platform again and waits until each part answers. n8n and Tracecat fit in memory together, but are slow. `scripts/start-lab.ps1` does the same from Windows and also starts the virtual machine. It must sit next to the `.vmx` file, and its first lines hold the address and file name to adapt.
+After a reboot, `scripts/start.sh n8n`, `tracecat` or `both` starts the platform again and waits until each part answers. n8n and Tracecat fit in memory together, but do not run an attack in `both` mode: in a test, n8n answered too slowly for Wazuh's fixed 10-second limit and the alert was lost. The platform is also slow in the first minutes after a start (WF1 took 2 min 15 s instead of 46 s), so run one test attack before a demo. `scripts/start-lab.ps1` does the same from Windows and also starts the virtual machine. It must sit next to the `.vmx` file, and its first lines hold the address and file name to adapt.
 
 ## Folders
 
