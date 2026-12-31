@@ -6,9 +6,10 @@
     <description>New file in the upload folder: $(file)</description>
     <mitre><id>T1105</id></mitre>
   </rule>
-  <!-- Scenario 3: new local account -->
+  <!-- Scenario 3: new local account. 40501 replaces 5902 when other attacks came just before -->
   <rule id="100300" level="12">
-    <if_sid>5902</if_sid>
+    <if_sid>5902,40501</if_sid>
+    <match>new user</match>
     <description>New local account created: $(dstuser)</description>
     <mitre><id>T1136.001</id></mitre>
   </rule>
